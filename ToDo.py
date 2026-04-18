@@ -1,66 +1,20 @@
 from balethon import Client
 from asyncio import sleep, create_task
-import json
-import os
+from Timeout import set_timeout
 
+from Data import save_data, load_data
 # ============================================
 # راه‌اندازی ربات
 # ============================================
 BOT_TOKEN = "620908832:ymz2iJ7iBhcF7uXvS1MP6FpDa_-RMjZz-3Y"
 bot = Client(BOT_TOKEN)
 
-# ============================================
-# ذخیره‌سازی داده‌ها
-# ============================================
-DATA_FILE = "user_data.json"
-
-def load_data():
-    """بارگذاری داده‌ها از فایل"""
-    if os.path.exists(DATA_FILE):
-        with open(DATA_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {"user_states": {}, "tasks": {}}
-
-def save_data(data):
-    """ذخیره داده‌ها در فایل"""
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
 
 # بارگذاری اولیه
 data = load_data()
 user_states = data["user_states"]
 tasks = data["tasks"]  # {user_id: {task_id: {"name": ..., "time": ..., "remaining": ...}}}
 
-# ============================================
-# مدیریت تسک‌های زمان‌بندی شده
-# ============================================
-async def set_timeout(user_id, task_id, name, time_minutes, message):
-    """اجرای تسک بعد از زمان مشخص"""
-    try:
-        remaining = time_minutes * 60
-        while remaining > 0:
-            await sleep(min(remaining, 60))  # هر دقیقه چک کن
-            remaining -= 60
-            
-            # اگر تسک کنسل شده، خارج شو
-            if task_id not in tasks.get(str(user_id), {}):
-                return
-        
-        # ارسال یادآوری
-        await message.reply(
-            f"⏰ **یادآوری!**\n\n"
-            f"📝 فعالیت: {name}\n"
-            f"⏱️ زمان تعیین شده: {time_minutes} دقیقه\n\n"
-            f"این تسک انجام شد؟ برای حذف: /delete {task_id}"
-        )
-        
-        # حذف خودکار بعد از اطلاع‌رسانی
-        if str(user_id) in tasks and task_id in tasks[str(user_id)]:
-            del tasks[str(user_id)][task_id]
-            save_data(data)
-            
-    except Exception as e:
-        print(f"Error in set_timeout: {e}")
 
 # ============================================
 # دستورات ربات
@@ -84,8 +38,8 @@ async def answer_message(message):
     # /start - شروع
     if text == "/start":
         await message.reply(
-            "👋 **به ربات یادآوری خوش آمدید!**\n\n"
-            "📌 **دستورات:**\n"
+            "👋 *به ربات یادآوری خوش آمدید!*\n\n"
+            "📌 *دستورات:*\n"
             "/new - ایجاد تسک جدید\n"
             "/list - لیست تسک‌های فعال\n"
             "/delete [id] - حذف تسک\n"
@@ -96,7 +50,7 @@ async def answer_message(message):
     # /help - راهنما
     elif text == "/help":
         await message.reply(
-            "📖 **راهنمای استفاده:**\n\n"
+            "📖 *راهنمای استفاده:*\n\n"
             "1️⃣ برای ایجاد تسک جدید: /new\n"
             "2️⃣ سپس نام فعالیت را وارد کنید\n"
             "3️⃣ زمان را به دقیقه وارد کنید\n"
@@ -118,7 +72,7 @@ async def answer_message(message):
         if not tasks.get(user_id_str):
             await message.reply("📋 لیست تسک‌های شما خالی است.\nبرای ایجاد تسک جدید: /new")
         else:
-            msg = "📋 **تسک‌های فعال شما:**\n\n"
+            msg = "📋 *تسک‌های فعال شما:*\n\n"
             for task_id, task_data in tasks[user_id_str].items():
                 msg += f"🆔 `{task_id}`\n"
                 msg += f"   📝 {task_data['name']}\n"
@@ -149,7 +103,7 @@ async def answer_message(message):
     elif text == "/new":
         user_states[user_id_str] = {"step": "waiting_name"}
         save_data(data)
-        await message.reply("🆕 **تسک جدید**\n\n"
+        await message.reply("🆕 *تسک جدید*\n\n"
                            "لطفاً نام فعالیت را وارد کنید:")
     
     # دریافت نام تسک
@@ -222,7 +176,7 @@ async def answer_message(message):
             )
             
             # شروع تایمر در پس‌زمینه
-            create_task(set_timeout(user_id, task_id, name, time_minutes, message))
+            create_task(set_timeout(user_id, task_id, name, time_minutes, message, tasks))
             
         except ValueError:
             await message.reply("❌ لطفاً فقط عدد وارد کنید. دوباره تلاش کنید:")
@@ -239,5 +193,5 @@ async def answer_message(message):
 # ============================================
 # اجرای ربات
 # ============================================
-print("🤖 ربات شروع به کار کرد...")
+print("🤖Bot is running...")
 bot.run()
