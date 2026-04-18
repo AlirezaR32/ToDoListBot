@@ -4,7 +4,7 @@
 from asyncio import sleep
 from Data import save_data
 
-async def set_timeout(user_id, task_id, name, time_minutes, message, tasks):
+async def set_timeout(user_id, task_id, name, time_minutes, message, tasks, data):
     """اجرای تسک بعد از زمان مشخص"""
     try:
         remaining = time_minutes * 60
@@ -18,7 +18,7 @@ async def set_timeout(user_id, task_id, name, time_minutes, message, tasks):
         
         # ارسال یادآوری
         await message.reply(
-            f"⏰ **یادآوری!**\n\n"
+            f"⏰ *یادآوری!*\n\n"
             f"📝 فعالیت: {name}\n"
             f"⏱️ زمان تعیین شده: {time_minutes} دقیقه\n\n"
             f"این تسک انجام شد؟ برای حذف: /delete {task_id}"

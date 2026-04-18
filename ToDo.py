@@ -1,7 +1,7 @@
-from balethon import Client
+from balethon import Client # type: ignore
 from asyncio import sleep, create_task
 from Timeout import set_timeout
-
+from balethon.objects import InlineKeyboard # type: ignore
 from Data import save_data, load_data
 # ============================================
 # راه‌اندازی ربات
@@ -73,12 +73,23 @@ async def answer_message(message):
             await message.reply("📋 لیست تسک‌های شما خالی است.\nبرای ایجاد تسک جدید: /new")
         else:
             msg = "📋 *تسک‌های فعال شما:*\n\n"
+            keyboard_rows = []
             for task_id, task_data in tasks[user_id_str].items():
-                msg += f"🆔 `{task_id}`\n"
+                msg += f"🆔 {task_id}\n"
                 msg += f"   📝 {task_data['name']}\n"
                 msg += f"   ⏱️ {task_data['time']} دقیقه\n\n"
+                
+                button_text = f"{task_data['name']} - {task_data['time']}دقیقه"
+                keyboard_rows.append([(button_text, f"task_{task_id}")])
             msg += "\n💡 برای حذف: /delete [id]"
-            await message.reply(msg)
+                
+
+            # ساخت کیبورد
+            keyboard = InlineKeyboard(*keyboard_rows)
+            print (keyboard)
+            await message.reply(msg, keyboard)
+            
+            
     
     # /delete - حذف تسک
     elif text.startswith("/delete"):
@@ -122,18 +133,17 @@ async def answer_message(message):
         }
         save_data(data)
         await message.reply(
-            f"✅ نام ثبت شد: **{name}**\n\n"
-            f"⏱️ حالا زمان یادآوری را به **دقیقه** وارد کنید:\n"
-            f"(مثلاً: 5 برای ۵ دقیقه، 60 برای ۱ ساعت)"
+            f"✅ نام ثبت شد: *{name}*\n\n"
+            f"⏱️ حالا زمان یادآوری را به *دقیقه* وارد کنید:\n"
+            f"(مثلاً: 5 برای ۵ دقیقه، 60 برای ۱ ساعت\n یا 0 بدون یاداوری)"
         )
     
     # دریافت زمان
     elif user_states[user_id_str]["step"] == "waiting_time":
         try:
             time_minutes = int(text)
-            if time_minutes < 1:
-                await message.reply("❌ زمان باید حداقل ۱ دقیقه باشد. دوباره تلاش کنید:")
-                return
+            if time_minutes == 0:
+                await message.reply("بدون یادآوری")
             if time_minutes > 10080:  # حداکثر یک هفته
                 await message.reply("❌ زمان نباید بیشتر از ۱۰۰۸۰ دقیقه (یک هفته) باشد.")
                 return
@@ -167,16 +177,21 @@ async def answer_message(message):
                 hours = (time_minutes % 1440) // 60
                 time_str = f"{days} روز و {hours} ساعت"
             
-            await message.reply(
-                f"✅ **تسک با موفقیت ایجاد شد!**\n\n"
-                f"🆔 آیدی: `{task_id}`\n"
-                f"📝 فعالیت: {name}\n"
-                f"⏱️ زمان: {time_str}\n\n"
-                f"🔔 در زمان مشخص شده یادآوری دریافت خواهید کرد."
-            )
+            
+            msg = f"✅ *تسک ایجاد شد!*\n\n"
+            msg += f"🆔 آیدی: `{task_id}`\n"
+            msg += f"📝 فعالیت: {name}\n"
+            if time_minutes != 0:
+                msg += f"⏱️ زمان: {time_str}\n\n"
+                msg += f"🔔 یادآوری دریافت خواهید کرد."
+            else:
+                msg += f"⏱️ بدون یادآور"
+
+            await message.reply(msg)
             
             # شروع تایمر در پس‌زمینه
-            create_task(set_timeout(user_id, task_id, name, time_minutes, message, tasks))
+            if time_minutes != 0 :
+                create_task(set_timeout(user_id, task_id, name, time_minutes, message, tasks, data))
             
         except ValueError:
             await message.reply("❌ لطفاً فقط عدد وارد کنید. دوباره تلاش کنید:")
@@ -193,5 +208,5 @@ async def answer_message(message):
 # ============================================
 # اجرای ربات
 # ============================================
-print("🤖Bot is running...")
+print("🤖 Bot is running...")
 bot.run()
