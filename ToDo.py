@@ -3,6 +3,7 @@ from asyncio import sleep, create_task
 from Timeout import set_timeout
 from balethon.objects import InlineKeyboard # type: ignore
 from Data import save_data, load_data
+from utils import cancel_task
 # ============================================
 # راه‌اندازی ربات
 # ============================================
@@ -60,13 +61,7 @@ async def answer_message(message):
     
     # /cancel - لغو عملیات جاری
     elif text == "/cancel":
-        if user_states[user_id_str]["step"] != "idle":
-            user_states[user_id_str] = {"step": "idle"}
-            save_data(data)
-            await message.reply("❌ عملیات جاری لغو شد.")
-        else:
-            await message.reply("ℹ️ هیچ عملیاتی در حال انجام نیست.")
-    
+        cancel_task(user_states, user_id_str, )
     # /list - لیست تسک‌ها
     elif text == "/list":
         if not tasks.get(user_id_str):
@@ -88,6 +83,7 @@ async def answer_message(message):
             keyboard = InlineKeyboard(*keyboard_rows)
             print (keyboard)
             await message.reply(msg, keyboard)
+            
             
             
     
@@ -204,6 +200,14 @@ async def answer_message(message):
                 "برای شروع: /start\n"
                 "راهنما: /help"
             )
+
+
+@bot.on_callback_query()
+async def cancel_query(callback_query):
+    await callback_query.answer(
+        
+        f"Thank you for clicking on button {callback_query.data}"
+    )
 
 # ============================================
 # اجرای ربات
