@@ -21,13 +21,13 @@ async def set_timeout(user_id, task_id, name, time_minutes, message, tasks, data
             f"⏰ *یادآوری!*\n\n"
             f"📝 فعالیت: {name}\n"
             f"⏱️ زمان تعیین شده: {time_minutes} دقیقه\n\n"
-            f"این تسک انجام شد؟ برای حذف: /delete {task_id}"
+            f"این تسک انجام شد؟ برای حذف: /delete{task_id}"
         )
         
         # حذف خودکار بعد از اطلاع‌رسانی
-        if str(user_id) in tasks and task_id in tasks[str(user_id)]:
-            del tasks[str(user_id)][task_id]
-            save_data(data)
+        # if str(user_id) in tasks and task_id in tasks[str(user_id)]:
+        #     del tasks[str(user_id)][task_id]
+        #     save_data(data)
             
     except Exception as e:
         print(f"Error in set_timeout: {e}")

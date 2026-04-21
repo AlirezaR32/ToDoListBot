@@ -3,9 +3,9 @@ from asyncio import sleep, create_task
 from Timeout import set_timeout
 from balethon.objects import InlineKeyboard # type: ignore
 from Data import save_data, load_data
-from utils import cancel_task
+from utils import cancel_task, delete_tast
 # ============================================
-# راه‌اندازی ربات
+# Starting Bot
 # ============================================
 BOT_TOKEN = "620908832:ymz2iJ7iBhcF7uXvS1MP6FpDa_-RMjZz-3Y"
 bot = Client(BOT_TOKEN)
@@ -18,7 +18,7 @@ tasks = data["tasks"]  # {user_id: {task_id: {"name": ..., "time": ..., "remaini
 
 
 # ============================================
-# دستورات ربات
+# Commands
 # ============================================
 @bot.on_message()
 async def answer_message(message):
@@ -33,7 +33,7 @@ async def answer_message(message):
         tasks[user_id_str] = {}
 
     # ============================================
-    # دستورات اصلی
+    # Main commands
     # ============================================
     
     # /start - شروع
@@ -61,7 +61,7 @@ async def answer_message(message):
     
     # /cancel - لغو عملیات جاری
     elif text == "/cancel":
-        cancel_task(user_states, user_id_str, )
+        await cancel_task(user_states, user_id_str, data, message)
     # /list - لیست تسک‌ها
     elif text == "/list":
         if not tasks.get(user_id_str):
@@ -75,13 +75,13 @@ async def answer_message(message):
                 msg += f"   ⏱️ {task_data['time']} دقیقه\n\n"
                 
                 button_text = f"{task_data['name']} - {task_data['time']}دقیقه"
-                keyboard_rows.append([(button_text, f"task_{task_id}")])
+                keyboard_rows.append([(button_text, task_id)])
             msg += "\n💡 برای حذف: /delete [id]"
+            keyboard_rows.append([("لغو تمام یادآوری ها", "cancel")])
                 
 
             # ساخت کیبورد
             keyboard = InlineKeyboard(*keyboard_rows)
-            print (keyboard)
             await message.reply(msg, keyboard)
             
             
@@ -94,16 +94,10 @@ async def answer_message(message):
             await message.reply("❌ لطفاً آیدی تسک را وارد کنید.\nمثال: /delete 1")
         else:
             task_id = parts[1]
-            if user_id_str in tasks and task_id in tasks[user_id_str]:
-                task_name = tasks[user_id_str][task_id]["name"]
-                del tasks[user_id_str][task_id]
-                save_data(data)
-                await message.reply(f"✅ تسک «{task_name}» حذف شد.")
-            else:
-                await message.reply("❌ تسکی با این آیدی یافت نشد.")
+           
     
     # ============================================
-    # مکالمه چند مرحله‌ای
+    # Conversation
     # ============================================
     
     # شروع ایجاد تسک جدید
@@ -140,7 +134,7 @@ async def answer_message(message):
             time_minutes = int(text)
             if time_minutes == 0:
                 await message.reply("بدون یادآوری")
-            if time_minutes > 10080:  # حداکثر یک هفته
+            elif time_minutes > 10080:  # حداکثر یک هفته
                 await message.reply("❌ زمان نباید بیشتر از ۱۰۰۸۰ دقیقه (یک هفته) باشد.")
                 return
             
@@ -204,13 +198,20 @@ async def answer_message(message):
 
 @bot.on_callback_query()
 async def cancel_query(callback_query):
-    await callback_query.answer(
-        
-        f"Thank you for clicking on button {callback_query.data}"
-    )
+    user_id = callback_query.author.id
+    user_id_str = str(user_id)
+    
+    if callback_query.data == "cancel":
+        for task_id in tasks[user_id_str]:
+            tasks[user_id_str][task_id]["time"] = 0
+        await callback_query.answer("تمام الارم ها لغو شدن")
+        return
+    
+    await delete_tast(user_id_str, tasks, callback_query.data, data, callback_query.message)
+
 
 # ============================================
-# اجرای ربات
+# Running Bot 
 # ============================================
 print("🤖 Bot is running...")
 bot.run()
